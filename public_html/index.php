@@ -1,0 +1,133 @@
+<?php
+declare(strict_types=1);
+/**
+ * Aegis It Solutions — Front Controller
+ * Single entry point. Parses the URL and dispatches to the correct page file.
+ */
+
+/* ── Bootstrap ───────────────────────────────────────────────────── */
+$config = require __DIR__ . '/config/config.php';
+
+define('APP_URL',     $config['app']['url']      ?? 'https://aegisitsolutions.org');
+define('APP_DEBUG',   $config['app']['debug']    ?? false);
+define('ANALYTICS_ID', $config['app']['analytics_id'] ?? '');
+define('ASSET_VERSION', '4'); // bumped for production-finalization — busts cached app.css / app.js
+
+if (isset($config['app']['timezone'])) {
+    date_default_timezone_set($config['app']['timezone']);
+}
+
+if (APP_DEBUG) {
+    ini_set('display_errors', '1');
+    error_reporting(E_ALL);
+} else {
+    error_reporting(0);
+}
+
+require_once __DIR__ . '/includes/helpers.php';
+
+/* ── Route parsing ───────────────────────────────────────────────── */
+$uri    = strtok(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?? '/', '?');
+$uri    = '/' . trim($uri, '/');
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+
+/* ── API routes ──────────────────────────────────────────────────── */
+if (str_starts_with($uri, '/api/')) {
+    $endpoint = substr($uri, 5); // strip /api/
+
+    $api_files = [
+        'contact'    => 'api/contact.php',
+        'newsletter' => 'api/newsletter.php',
+        'partners'   => 'api/partners.php',
+    ];
+
+    $file = $api_files[$endpoint] ?? null;
+
+    if ($file && file_exists(__DIR__ . '/' . $file)) {
+        require __DIR__ . '/' . $file;
+    } else {
+        json_response(['success' => false, 'message' => 'Endpoint not found.'], 404);
+    }
+    exit;
+}
+
+/* ── Admin routes ────────────────────────────────────────────────── */
+if (str_starts_with($uri, '/admin')) {
+    $admin_file = $uri === '/admin' || $uri === '/admin/' ? 'admin/index.php' : ltrim($uri, '/') . '.php';
+    if (file_exists(__DIR__ . '/' . $admin_file)) {
+        require __DIR__ . '/' . $admin_file;
+    } else {
+        require __DIR__ . '/pages/404.php';
+    }
+    exit;
+}
+
+/* ── 301 Redirects (retired IT routes → new agency routes) ───────── */
+$redirects = [
+    // Retired top-level routes
+    '/membership'        => '/pricing',
+    '/book'              => '/start-project',
+    '/book/confirmation' => '/start-project',
+    '/eula'              => '/terms',
+    '/uninstall'         => '/terms',
+    // Retired IT service detail routes → consolidated /services
+    '/services/virus-malware-removal' => '/services',
+    '/services/pc-laptop-repair'      => '/services',
+    '/services/data-recovery'         => '/services',
+    '/services/network-wifi-setup'    => '/services',
+    '/services/software-installation' => '/services',
+    '/services/remote-support'        => '/services',
+    '/services/business-it-support'   => '/services',
+    '/services/hardware-upgrades'     => '/services',
+    '/services/smart-home-iot'        => '/services',
+];
+if (isset($redirects[$uri])) {
+    header('Location: ' . $redirects[$uri], true, 301);
+    exit;
+}
+
+/* ── Page routes ─────────────────────────────────────────────────── */
+$route_map = [
+    '/'                  => 'pages/home.php',
+    '/services'          => 'pages/services-index.php',
+    '/portfolio'         => 'pages/portfolio.php',
+    '/pricing'           => 'pages/pricing.php',
+    '/start-project'     => 'pages/start-project.php',
+    '/about'             => 'pages/about.php',
+    '/faq'               => 'pages/faq.php',
+    '/contact'           => 'pages/contact.php',
+    '/partners'          => 'pages/partners.php',
+    // Legal
+    '/privacy'             => 'pages/privacy.php',
+    '/terms'               => 'pages/terms.php',
+    '/refund-policy'       => 'pages/refund-policy.php',
+    '/cookie-policy'       => 'pages/cookie-policy.php',
+    '/disclaimer'          => 'pages/disclaimer.php',
+    '/cancellation-policy' => 'pages/cancellation-policy.php',
+    '/opt-in-opt-out'      => 'pages/opt-in-opt-out.php',
+    // Meta
+    '/robots.txt'          => 'robots.php',
+    '/sitemap.xml'         => 'sitemap.php',
+];
+
+// Exact route match
+if (isset($route_map[$uri])) {
+    $file = __DIR__ . '/' . $route_map[$uri];
+    if (file_exists($file)) {
+        require $file;
+        exit;
+    }
+}
+
+// Dynamic: /services/{slug}
+if (preg_match('#^/services/([a-z0-9\-]+)$#', $uri, $matches)) {
+    $service_slug = $matches[1];
+    if (valid_service_slug($service_slug)) {
+        require __DIR__ . '/pages/service-detail.php';
+        exit;
+    }
+}
+
+// 404 fallback
+http_response_code(404);
+require __DIR__ . '/pages/404.php';
