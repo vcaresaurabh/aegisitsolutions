@@ -6,7 +6,9 @@ declare(strict_types=1);
  */
 
 /* ── Bootstrap ───────────────────────────────────────────────────── */
-$config = require __DIR__ . '/config/config.php';
+// Use real config.php when present; fall back to the sample so a fresh
+// (e.g. Git) deploy renders immediately. Forms/DB need a real config.php.
+$config = require __DIR__ . '/config/' . (is_file(__DIR__ . '/config/config.php') ? 'config.php' : 'config.sample.php');
 
 define('APP_URL',     $config['app']['url']      ?? 'https://aegisitsolutions.org');
 define('APP_DEBUG',   $config['app']['debug']    ?? false);
