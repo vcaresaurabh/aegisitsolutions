@@ -249,7 +249,7 @@ require_once __DIR__ . '/../partials/navbar.php';
 <!-- ================================================================
      WHAT WE DO — 3 pillars
      ================================================================ -->
-<section id="services" class="relative section-padding gradient-mesh-services grain" aria-label="What we do">
+<section id="services" class="relative section-padding gradient-mesh-services grain overflow-hidden" aria-label="What we do">
   <div class="glow-orb glow-orb-cyan"   style="width:600px;height:600px;top:-10%;left:-8%;opacity:0.14"   aria-hidden="true"></div>
   <div class="glow-orb glow-orb-indigo" style="width:500px;height:500px;bottom:0;right:-5%;opacity:0.10" aria-hidden="true"></div>
 
@@ -588,7 +588,7 @@ require_once __DIR__ . '/../partials/navbar.php';
 <!-- ================================================================
      FAQ TEASER
      ================================================================ -->
-<section id="faq-teaser" class="relative section-padding bg-dots grain"
+<section id="faq-teaser" class="relative section-padding bg-dots grain overflow-hidden"
          style="background-color:var(--bg-secondary)"
          aria-label="Frequently asked questions">
 
