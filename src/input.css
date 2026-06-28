@@ -237,6 +237,13 @@
     font-size: 16px;
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
+    /* Bulletproof horizontal-overflow guard: clip stray decorative
+       elements (glow orbs, blobs) at the viewport edge so the page can
+       never grow wider than the screen or shrink-to-fit ("zoom out") on
+       mobile. overflow-x:clip keeps overflow-y:visible, so Lenis vertical
+       smooth-scroll and the fixed navbar are unaffected. */
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   html.lenis,
